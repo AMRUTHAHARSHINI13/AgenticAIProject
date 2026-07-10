@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Reviewer — IBM watsonx.ai</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo-block">
+        <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="40" height="40" rx="10" fill="#0f62fe"/>
+          <path d="M10 28L20 12L30 28" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14 23H26" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <h1 class="site-title">AI Resume Reviewer</h1>
+          <p class="site-sub">Powered by IBM watsonx.ai · Granite 8b Code Instruct</p>
+        </div>
+      </div>
+      <span class="badge-powered">ibm/granite-8b-code-instruct</span>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────── -->
+  <main class="container">
+
+    <!-- Upload card -->
+    <section class="card upload-card" id="uploadSection">
+      <h2 class="card-title">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+        Submit Your Resume
+      </h2>
+      <p class="card-desc">Upload a PDF, DOCX, or TXT file — or paste your resume text below. Optionally specify the target role for tailored feedback.</p>
+
+      <form id="resumeForm" enctype="multipart/form-data">
+
+        <!-- Drop zone -->
+        <div class="drop-zone" id="dropZone">
+          <svg class="drop-icon" viewBox="0 0 48 48"><path d="M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 3c9.39 0 17 7.61 17 17S33.39 41 24 41 7 33.39 7 24 14.61 7 24 7zm-1 6v14.17l-4.59-4.58L17 24l7 7 7-7-1.41-1.41L25 27.17V13h-2z" fill="currentColor"/></svg>
+          <p class="drop-text">Drag &amp; drop your resume here</p>
+          <p class="drop-sub">PDF, DOCX, or TXT — max 5 MB</p>
+          <label class="btn btn-outline" for="resumeFile">Browse File</label>
+          <input type="file" id="resumeFile" name="resume_file" accept=".pdf,.docx,.txt" class="hidden-input" />
+        </div>
+
+        <div id="fileChosen" class="file-chosen hidden"></div>
+
+        <div class="divider"><span>or paste resume text</span></div>
+
+        <textarea id="resumeText" name="resume_text" rows="9"
+          placeholder="Paste your resume content here...&#10;&#10;Name, contact details, experience, skills, education, etc."></textarea>
+
+        <!-- Target role -->
+        <div class="field-row">
+          <label for="jobRole" class="field-label">
+            <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+            Target Job Role <span class="optional">(optional)</span>
+          </label>
+          <input type="text" id="jobRole" name="job_role"
+            placeholder="e.g. Senior Software Engineer, Data Scientist, Product Manager" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+          <span class="btn-text">Analyse Resume</span>
+          <span class="btn-spinner hidden"></span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Loader -->
+    <div id="loader" class="loader-wrap hidden">
+      <div class="loader-card">
+        <div class="spinner"></div>
+        <p class="loader-msg">Analysing your resume with IBM Granite LLM…</p>
+        <p class="loader-sub">This usually takes 15–30 seconds</p>
+      </div>
+    </div>
+
+    <!-- Error banner -->
+    <div id="errorBanner" class="error-banner hidden">
+      <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span id="errorMsg"></span>
+      <button class="close-btn" onclick="dismissError()">✕</button>
+    </div>
+
+    <!-- Results section -->
+    <section id="resultsSection" class="hidden">
+
+      <!-- Score + meta row -->
+      <div class="results-meta">
+        <div class="score-card" id="scoreCard">
+          <div class="score-ring" id="scoreRing">
+            <svg viewBox="0 0 120 120" class="ring-svg">
+              <circle class="ring-bg"  cx="60" cy="60" r="52"/>
+              <circle class="ring-bar" cx="60" cy="60" r="52" id="ringBar"/>
+            </svg>
+            <div class="score-text">
+              <span id="scoreValue">—</span>
+              <span class="score-denom">/10</span>
+            </div>
+          </div>
+          <p class="score-label">Resume Score</p>
+        </div>
+        <div class="meta-info">
+          <h2 class="results-heading">Review Complete</h2>
+          <p class="meta-desc" id="metaDesc">Your resume has been analysed by the IBM Granite 8b Code Instruct LLM. Scroll down to read the full feedback.</p>
+          <button class="btn btn-outline btn-sm" id="copyBtn" onclick="copyReview()">
+            <svg class="icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy Review
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="newAnalysis()">
+            <svg class="icon-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+            New Analysis
+          </button>
+        </div>
+      </div>
+
+      <!-- Review content -->
+      <div class="review-body card" id="reviewBody"></div>
+
+    </section>
+  </main>
+
+  <!-- ── Footer ──────────────────────────────────────── -->
+  <footer class="site-footer">
+    <p>AI Resume Reviewer &nbsp;·&nbsp; Powered by <strong>IBM watsonx.ai</strong> &nbsp;·&nbsp; ibm/granite-8b-code-instruct</p>
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
